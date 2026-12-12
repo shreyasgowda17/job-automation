@@ -6,7 +6,7 @@ const STATE_LABEL: Record<string, string> = {
   idle: 'Idle', running: 'Running', paused: 'Waiting', 'needs-login': 'Needs login', 'cap-reached': 'Daily cap reached', error: 'Error'
 };
 
-export default function Dashboard({ accounts, current }: { accounts: Account[]; current: string | null }) {
+export default function Dashboard({ accounts, current, demo, onGoAccounts }: { accounts: Account[]; current: string | null; demo: boolean; onGoAccounts: () => void }) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [status, setStatus] = useState<Record<string, AccountStatus>>({});
@@ -35,10 +35,19 @@ export default function Dashboard({ accounts, current }: { accounts: Account[]; 
       <header className="pagehead">
         <h1>{current ? name(current) : 'All accounts'}</h1>
         <div className="row">
-          <button className="btn" onClick={() => shown.forEach(a => window.api.run.start(a.id))}>Start {current ? '' : 'all'}</button>
+          <button className="btn" disabled={shown.length === 0} onClick={() => shown.forEach(a => window.api.run.start(a.id))}>Start {current ? '' : 'all'}</button>
           <button className="btn ghost" onClick={() => shown.forEach(a => window.api.run.stop(a.id))}>Stop</button>
         </div>
       </header>
+
+      {demo && (
+        <div className="banner">
+          <b>Demo mode.</b> Jobs here are sample data and nothing is sent to Naukri. Press <b>Start all</b> to watch the automation fill this page.
+        </div>
+      )}
+      {accounts.length === 0 && (
+        <div className="banner">No accounts yet. <button className="btn small" onClick={onGoAccounts}>Add your first account</button></div>
+      )}
 
       <section className="tiles">
         <div className="tile"><span>Applied today</span><strong>{today}</strong></div>

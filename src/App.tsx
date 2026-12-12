@@ -12,10 +12,11 @@ export default function App() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [current, setCurrent] = useState<string | null>(null);   // null = all accounts
   const [version, setVersion] = useState('');
+  const [demo, setDemo] = useState(false);
   const [update, setUpdate] = useState<{ state: string; info?: unknown } | null>(null);
 
   const reload = () => window.api.accounts.list().then(setAccounts);
-  useEffect(() => { reload(); window.api.version().then(setVersion); return window.api.onUpdate(setUpdate); }, []);
+  useEffect(() => { reload(); window.api.version().then(setVersion); window.api.settings.get().then(st => setDemo(st.demo)); return window.api.onUpdate(setUpdate); }, []);
 
   return (
     <div className="shell">
@@ -40,7 +41,7 @@ export default function App() {
         </div>
       </aside>
       <main>
-        {page === 'dashboard' && <Dashboard accounts={accounts} current={current} />}
+        {page === 'dashboard' && <Dashboard accounts={accounts} current={current} demo={demo} onGoAccounts={() => setPage('accounts')} />}
         {page === 'accounts' && <Accounts accounts={accounts} onChange={reload} />}
         {page === 'settings' && <SettingsPage />}
       </main>

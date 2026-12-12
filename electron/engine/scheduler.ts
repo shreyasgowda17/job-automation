@@ -51,7 +51,7 @@ export class Scheduler extends EventEmitter {
     if (!acc) return;
     this.stopFlags.set(accountId, false);
     this.set(accountId, 'paused', 'Waiting for a free slot');
-    await sleep(jitter(0, 20));      // stagger starts
+    await sleep(jitter(0, Math.min(20, this.opts.maxGapSec)));      // stagger starts
     await this.slot();
     const client = this.clientFor(acc);
     try {

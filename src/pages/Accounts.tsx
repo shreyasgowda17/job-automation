@@ -6,6 +6,12 @@ const blank: Partial<Account> = { label: '', email: '', role: '', locations: [],
 
 export default function Accounts({ accounts, onChange }: { accounts: Account[]; onChange: () => void }) {
   const [edit, setEdit] = useState<Partial<Account> | null>(null);
+  const [note, setNote] = useState('');
+  const login = async (id: string) => {
+    setNote('A Naukri login window is opening in Microsoft Edge. Log in, then close that window.');
+    const r = await window.api.accounts.login(id);
+    setNote(r.ok ? 'Login saved for this account.' : `Could not open the login window: ${r.error}`);
+  };
   const set = (k: keyof Account, v: unknown) => setEdit(e => ({ ...e, [k]: v }));
 
   const save = async () => { if (!edit) return; await window.api.accounts.save(edit); setEdit(null); onChange(); };
@@ -17,6 +23,7 @@ export default function Accounts({ accounts, onChange }: { accounts: Account[]; 
         <button className="btn" onClick={() => setEdit({ ...blank })}>Add account</button>
       </header>
 
+      {note && <div className="banner">{note}</div>}
       <div className="acctlist">
         {accounts.map(a => (
           <div key={a.id} className="card acct">
@@ -26,7 +33,7 @@ export default function Accounts({ accounts, onChange }: { accounts: Account[]; 
               <div className="muted">Resume: {a.resumePath ? a.resumePath.split(/[\\/]/).pop() : 'Naukri profile resume'}</div>
             </div>
             <div className="row">
-              <button className="btn ghost small" onClick={() => window.api.accounts.login(a.id)}>Log in to Naukri</button>
+              <button className="btn ghost small" onClick={() => login(a.id)}>Log in to Naukri</button>
               <button className="btn ghost small" onClick={() => setEdit(a)}>Edit</button>
               <button className="btn ghost small danger" onClick={async () => { await window.api.accounts.remove(a.id); onChange(); }}>Remove</button>
             </div>

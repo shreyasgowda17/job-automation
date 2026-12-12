@@ -7,11 +7,12 @@ export interface Settings { maxParallel: number; minGapSec: number; maxGapSec: n
 declare global {
   interface Window {
     api: {
-      accounts: { list(): Promise<Account[]>; save(a: Partial<Account>): Promise<Account>; remove(id: string): Promise<void>; login(id: string): Promise<void>; pickResume(): Promise<string | null> };
+      accounts: { list(): Promise<Account[]>; save(a: Partial<Account>): Promise<Account>; remove(id: string): Promise<void>; login(id: string): Promise<{ ok: boolean; error?: string }>; pickResume(): Promise<string | null> };
       run: { start(id: string): Promise<void>; stop(id: string): Promise<void>; status(): Promise<AccountStatus[]> };
       jobs(accountId: string | null): Promise<JobRecord[]>;
       stats(accountId: string | null): Promise<Stats>;
       settings: { get(): Promise<Settings>; save(s: Settings): Promise<void> };
+      resetDemo(): Promise<void>;
       version(): Promise<string>;
       installUpdate(): Promise<void>;
       onStatus(cb: (s: AccountStatus) => void): () => void;

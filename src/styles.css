@@ -82,3 +82,4 @@ td a:hover { color: var(--blueink); }
 .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
 .form label.check { flex-direction: row; align-items: center; color: var(--ink); }
 .form label.check input { width: auto; }
+.banner { background: var(--blue); border: 1px solid #CFE4F3; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; display: flex; align-items: center; gap: 10px; }

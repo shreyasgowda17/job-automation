@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('api', {
   jobs: (accountId: string | null) => ipcRenderer.invoke('jobs:list', accountId),
   stats: (accountId: string | null) => ipcRenderer.invoke('stats', accountId),
   settings: { get: () => ipcRenderer.invoke('settings:get'), save: (s: unknown) => ipcRenderer.invoke('settings:save', s) },
+  resetDemo: () => ipcRenderer.invoke('demo:reset'),
   version: () => ipcRenderer.invoke('app:version'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   onStatus: on('status'),

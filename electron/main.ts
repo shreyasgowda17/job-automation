@@ -52,6 +52,14 @@ function createTray() {
   tray.on('click', () => { win?.show(); win?.focus(); });
 }
 
+function seedDemo() {
+  const base = { enabled: true, dailyCap: 40, minMatchScore: 55, blockedCompanies: ['Acme Staffing'], blockedKeywords: ['night shift'] };
+  store.saveAccount({ ...base, id: randomUUID(), label: 'Python Backend (sample)', email: '', role: 'python backend developer',
+    locations: ['Bengaluru', 'Remote'], minExperience: 2, maxExperience: 5, mustHave: ['python', 'django'] });
+  store.saveAccount({ ...base, id: randomUUID(), label: 'Data Engineer (sample)', email: '', role: 'data engineer',
+    locations: ['Pune', 'Remote'], minExperience: 1, maxExperience: 4, mustHave: ['spark', 'sql'] });
+}
+
 function wireIpc() {
   const profiles = path.join(userData(), 'profiles');
   ipcMain.handle('accounts:list', () => store.listAccounts());
@@ -61,12 +69,16 @@ function wireIpc() {
     store.saveAccount(acc); return acc;
   });
   ipcMain.handle('accounts:delete', (_e, id: string) => { scheduler.stop(id); store.deleteAccount(id); });
-  ipcMain.handle('accounts:login', (_e, id: string) => PlaywrightNaukriClient.openLoginWindow(profiles, id));
+  ipcMain.handle('accounts:login', async (_e, id: string) => {
+    try { await PlaywrightNaukriClient.openLoginWindow(profiles, id); return { ok: true }; }
+    catch (e: any) { return { ok: false, error: e?.message ?? String(e) }; }
+  });
   ipcMain.handle('accounts:pickResume', async () => {
     const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Resume', extensions: ['pdf', 'doc', 'docx'] }] });
     return r.canceled ? null : r.filePaths[0];
   });
   ipcMain.handle('run:start', (_e, id: string) => { void scheduler.start(id); });
+  ipcMain.handle('demo:reset', () => { scheduler.stopAll(); store.listAccounts().forEach(a => store.deleteAccount(a.id)); seedDemo(); });
   ipcMain.handle('run:stop', (_e, id: string) => scheduler.stop(id));
   ipcMain.handle('run:status', () => scheduler.getStatus());
   ipcMain.handle('jobs:list', (_e, accountId: string | null) => store.recentJobs(accountId));
@@ -74,7 +86,7 @@ function wireIpc() {
   ipcMain.handle('settings:get', () => loadSettings());
   ipcMain.handle('settings:save', (_e, s: Settings) => {
     fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2));
-    Object.assign(scheduler.opts, s);
+    if (!s.demo) Object.assign(scheduler.opts, s);
     app.setLoginItemSettings({ openAtLogin: s.startOnBoot, args: ['--hidden'] });
   });
   ipcMain.handle('app:version', () => app.getVersion());
@@ -92,7 +104,10 @@ app.whenReady().then(() => {
   app.setAppUserModelId('com.saltyyy.jobautomation');
   store = new Store(path.join(userData(), 'jobs.db'));
   const s = loadSettings();
-  scheduler = new Scheduler(store, acc => s.demo ? new DemoNaukriClient() : new PlaywrightNaukriClient(path.join(userData(), 'profiles'), acc.id), s);
+  // Demo mode runs fast so the dashboard visibly fills up within seconds.
+  const opts = s.demo ? { ...s, minGapSec: 3, maxGapSec: 8, pollEveryMin: 1, maxParallel: Math.max(2, s.maxParallel) } : s;
+  scheduler = new Scheduler(store, acc => s.demo ? new DemoNaukriClient() : new PlaywrightNaukriClient(path.join(userData(), 'profiles'), acc.id), opts);
+  if (s.demo && store.listAccounts().length === 0) seedDemo();
   wireIpc();
   createWindow();
   createTray();
