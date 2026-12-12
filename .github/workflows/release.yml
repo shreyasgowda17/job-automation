@@ -1,7 +1,11 @@
 name: Release
+# Every push to main that raises "version" in package.json publishes a new release.
+# Installed apps pick it up automatically (checked on launch and every 3 hours).
 on:
   push:
+    branches: [main]
     tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -9,10 +13,24 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Skip if this version is already released
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          state=$(gh release view "$v" --json isDraft --jq .isDraft 2>/dev/null || echo missing)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [ "$state" = "false" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "$v already published"; fi
       - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip != 'true'
         with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run release
+      - if: steps.check.outputs.skip != 'true'
+        run: npm ci
+      - if: steps.check.outputs.skip != 'true'
+        run: npm run typecheck
+      - if: steps.check.outputs.skip != 'true'
+        run: npm run release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
