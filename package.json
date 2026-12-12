@@ -71,7 +71,8 @@
       {
         "provider": "github",
         "owner": "shreyasgowda17",
-        "repo": "job-automation"
+        "repo": "job-automation",
+        "releaseType": "release"
       }
     ],
     "extraResources": [
