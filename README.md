@@ -15,14 +15,20 @@ Desktop app (Windows) that applies to Naukri jobs in the background across multi
 3. The Release workflow builds on Windows and publishes a GitHub Release.
    Installed apps check on launch and every 3 hours, download quietly and install on restart.
 
-## Layout
-- `electron/main.ts`         window, tray, IPC, start-with-Windows
-- `electron/updater.ts`      electron-updater wiring
-- `electron/engine/filters.ts`   match score, spam and duplicate rules (tested)
-- `electron/engine/scheduler.ts` per-account loops, parallel cap, daily cap, random gaps
-- `electron/engine/naukri.ts`    Playwright client (Edge, one profile per account) + demo client
-- `electron/engine/db.ts`        SQLite store
-- `src/`                     React dashboard
+## How it works
+- **Link account**: log in once in an Edge window; the app reads role, skills, experience, locations and CTC from the Naukri profile.
+- **Each round** (every 10 min while running): Naukri recommended jobs + keyword search for jobs posted in the last 24 h (configurable) at your experience.
+- **Filters**: duplicates across accounts, spam phrases, consultancies, company-site jobs, experience mismatch, block-lists, match score.
+- **Recruiter questions**: answered from the profile and preferences (virtual interview, immediate joiner, CTC, experience, location).
+  Unknown ones go to *Recruiter answers*; answer once and waiting jobs are retried.
+- Closing the window quits the app.
 
-## Status
-The real Naukri search/apply steps are stubs until verified against the live site with a real account.
+## Layout
+- `electron/main.ts`              window, IPC, linking, profile sync
+- `electron/engine/naukri.ts`     Playwright client (Edge, one profile per account): search, recommended, apply, chatbot
+- `electron/engine/answers.ts`    recruiter question answering (tested)
+- `electron/engine/profile.ts`    profile extraction + search plan (tested)
+- `electron/engine/filters.ts`    match score, spam and duplicate rules (tested)
+- `electron/engine/scheduler.ts`  per-account loops, 2 in parallel, random gaps
+- `electron/engine/db.ts`         SQLite store
+- `src/`                          React UI

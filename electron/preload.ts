@@ -5,28 +5,25 @@ const on = (ch: string) => (cb: (data: any) => void) => {
   ipcRenderer.on(ch, h);
   return () => { ipcRenderer.removeListener(ch, h); };
 };
+const inv = (ch: string) => (...a: unknown[]) => ipcRenderer.invoke(ch, ...a);
 
 contextBridge.exposeInMainWorld('api', {
   accounts: {
-    list: () => ipcRenderer.invoke('accounts:list'),
-    save: (a: unknown) => ipcRenderer.invoke('accounts:save', a),
-    remove: (id: string) => ipcRenderer.invoke('accounts:delete', id),
-    login: (id: string) => ipcRenderer.invoke('accounts:login', id),
-    pickResume: () => ipcRenderer.invoke('accounts:pickResume')
+    list: inv('accounts:list'), link: inv('accounts:link'), connect: inv('accounts:connect'), sync: inv('accounts:sync'),
+    update: inv('accounts:update'), remove: inv('accounts:delete'), pickResume: inv('accounts:pickResume')
   },
-  run: {
-    start: (id: string) => ipcRenderer.invoke('run:start', id),
-    stop: (id: string) => ipcRenderer.invoke('run:stop', id),
-    status: () => ipcRenderer.invoke('run:status')
-  },
-  jobs: (accountId: string | null) => ipcRenderer.invoke('jobs:list', accountId),
-  stats: (accountId: string | null) => ipcRenderer.invoke('stats', accountId),
-  settings: { get: () => ipcRenderer.invoke('settings:get'), save: (s: unknown) => ipcRenderer.invoke('settings:save', s) },
-  resetDemo: () => ipcRenderer.invoke('demo:reset'),
-  relaunch: () => ipcRenderer.invoke('app:relaunch'),
-  version: () => ipcRenderer.invoke('app:version'),
-  installUpdate: () => ipcRenderer.invoke('update:install'),
+  run: { start: inv('run:start'), stop: inv('run:stop'), status: inv('run:status') },
+  jobs: inv('jobs:list'),
+  jobAnswers: inv('jobs:answers'),
+  stats: inv('stats'),
+  answers: { list: inv('answers:list'), set: inv('answers:set'), remove: inv('answers:delete') },
+  settings: { get: inv('settings:get'), save: inv('settings:save') },
+  relaunch: inv('app:relaunch'),
+  version: inv('app:version'),
+  installUpdate: inv('update:install'),
   onStatus: on('status'),
   onJobsChanged: on('jobs-changed'),
+  onAccountsChanged: on('accounts-changed'),
+  onQuestionsChanged: on('questions-changed'),
   onUpdate: on('update')
 });

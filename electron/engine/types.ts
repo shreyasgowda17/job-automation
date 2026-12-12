@@ -1,18 +1,51 @@
+/** What we read from the user's own Naukri profile after they log in. Every field is optional: parsing is best-effort. */
+export interface NaukriProfile {
+  name?: string;
+  headline?: string;
+  designation?: string;
+  company?: string;
+  totalExpYears?: number;
+  skills: string[];
+  currentLocation?: string;
+  preferredLocations: string[];
+  desiredRoles: string[];
+  currentCtcLakhs?: number;
+  noticePeriod?: string;
+  syncedAt?: string;
+}
+
+export interface Preferences {
+  virtualInterviewOnly: boolean;
+  immediateJoiner: boolean;
+  expectedCtcLakhs?: number;
+  willingToRelocate: boolean;
+}
+
 export interface Account {
   id: string;
-  label: string;            // e.g. "Python Backend"
-  email: string;
-  role: string;             // search keywords, e.g. "python backend developer"
-  locations: string[];
-  minExperience: number;
-  maxExperience: number;
-  resumePath?: string;      // optional manual resume, else Naukri profile resume
-  dailyCap: number;         // max applies per day
-  minMatchScore: number;    // 0-100
-  mustHave: string[];       // skills that must appear in the listing
+  label: string;
+  connected: boolean;          // last known Naukri login state
+  profile: NaukriProfile;
+  prefs: Preferences;
+  // Optional overrides; empty means "use the Naukri profile"
+  roleOverride?: string;
+  locationsOverride?: string[];
+  freshnessDays: number;       // search jobs posted in the last N days
+  useRecommended: boolean;     // also pull Naukri's recommended jobs for this profile
+  dailyCap: number;            // 0 = keep going until Naukri's own daily limit
+  minMatchScore: number;       // 0-100
   blockedCompanies: string[];
   blockedKeywords: string[];
+  resumePath?: string;
   enabled: boolean;
+}
+
+/** Search parameters derived from profile + overrides. */
+export interface SearchPlan {
+  roles: string[];
+  locations: string[];
+  years: number;
+  skills: string[];
 }
 
 export interface JobListing {
@@ -28,6 +61,7 @@ export interface JobListing {
   url: string;
   applyType: 'naukri' | 'external' | 'questionnaire';
   isConsultancy?: boolean;
+  source?: 'search' | 'recommended';
 }
 
 export type JobStatus = 'queued' | 'applied' | 'skipped' | 'failed';
@@ -49,4 +83,11 @@ export interface AccountStatus {
   appliedToday: number;
   message?: string;
   lastRunAt?: string;
+}
+
+export interface SavedAnswer {
+  question: string;          // normalized question text
+  answer: string | null;     // null = still needs the user's answer
+  seen: number;
+  lastSeen: string;
 }

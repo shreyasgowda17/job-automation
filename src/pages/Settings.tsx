@@ -17,11 +17,11 @@ export default function SettingsPage() {
             <input type="number" min={1} max={4} value={s.maxParallel} onChange={e => set('maxParallel', +e.target.value)} />
             <small className="muted">2 is recommended. More raises the chance Naukri flags the accounts.</small>
           </label>
-          <label>Re-check for new jobs every (minutes)<input type="number" min={5} value={s.pollEveryMin} onChange={e => set('pollEveryMin', +e.target.value)} /></label>
+          <label>Search again every (minutes)<input type="number" min={5} value={s.pollEveryMin} onChange={e => set('pollEveryMin', +e.target.value)} /></label>
           <label>Gap between applies, min (seconds)<input type="number" min={10} value={s.minGapSec} onChange={e => set('minGapSec', +e.target.value)} /></label>
           <label>Gap between applies, max (seconds)<input type="number" min={s.minGapSec} value={s.maxGapSec} onChange={e => set('maxGapSec', +e.target.value)} /></label>
-          <label className="check"><input type="checkbox" checked={s.startOnBoot} onChange={e => set('startOnBoot', e.target.checked)} /> Start with Windows (in the tray)</label>
-          <label className="check"><input type="checkbox" checked={s.demo} onChange={e => set('demo', e.target.checked)} /> Demo mode (sample jobs, never touches Naukri). Turn off to apply for real.</label>
+          <label className="check"><input type="checkbox" checked={s.startOnBoot} onChange={e => set('startOnBoot', e.target.checked)} /> Open Job Automation when Windows starts</label>
+          <label className="check"><input type="checkbox" checked={s.demo} onChange={e => set('demo', e.target.checked)} /> Demo mode (sample jobs, never touches Naukri)</label>
         </div>
         <div className="row">
           <button className="btn" onClick={async () => { await window.api.settings.save(s); setSaved(true); }}>Save</button>
