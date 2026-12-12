@@ -21,11 +21,11 @@ export default function SettingsPage() {
           <label>Gap between applies, min (seconds)<input type="number" min={10} value={s.minGapSec} onChange={e => set('minGapSec', +e.target.value)} /></label>
           <label>Gap between applies, max (seconds)<input type="number" min={s.minGapSec} value={s.maxGapSec} onChange={e => set('maxGapSec', +e.target.value)} /></label>
           <label className="check"><input type="checkbox" checked={s.startOnBoot} onChange={e => set('startOnBoot', e.target.checked)} /> Start with Windows (in the tray)</label>
-          <label className="check"><input type="checkbox" checked={s.demo} onChange={e => set('demo', e.target.checked)} /> Demo mode (sample jobs, never touches Naukri)</label>
+          <label className="check"><input type="checkbox" checked={s.demo} onChange={e => set('demo', e.target.checked)} /> Demo mode (sample jobs, never touches Naukri). Turn off to apply for real.</label>
         </div>
         <div className="row">
           <button className="btn" onClick={async () => { await window.api.settings.save(s); setSaved(true); }}>Save</button>
-          {saved && <span className="muted">Saved. Demo mode changes apply after restart.</span>}
+          {saved && <><span className="muted">Saved.</span><button className="btn ghost small" onClick={() => window.api.relaunch()}>Restart app to apply</button></>}
         </div>
       </div>
     </div>

@@ -26,3 +26,18 @@ test('experience mismatch lowers score', () => assert.ok(matchScore(job({ experi
 test('fingerprint ignores case/punctuation', () =>
   assert.equal(fingerprint({ company: 'Good Co.', title: 'Python  Developer', location: 'Bengaluru, KA' }),
                fingerprint({ company: 'good co', title: 'python developer', location: 'bengaluru' })));
+
+import { mapJob, searchUrl } from './naukri';
+test('maps a Naukri search result', () => {
+  const m = mapJob({ jobId: '021226046968', title: 'Backend Python Developer', companyName: 'Izmo Ltd', tagsAndSkills: 'AWS,Backend',
+    placeholders: [{ type: 'experience', label: '3-5 Yrs' }, { type: 'location', label: 'Bengaluru' }], jobDescription: 'Python<br><br>FastAPI',
+    createdDate: 1796212317815, jdURL: '/job-listings-x-021226046968', experienceText: '3-5 Yrs', companyApplyJob: false, questionnaireIdPresent: true });
+  assert.equal(m.applyType, 'questionnaire');
+  assert.equal(m.location, 'Bengaluru');
+  assert.deepEqual(m.skills, ['AWS', 'Backend']);
+  assert.equal(m.url, 'https://www.naukri.com/job-listings-x-021226046968');
+});
+test('builds search url', () => {
+  assert.equal(searchUrl({ ...acc, role: 'Python Backend Developer', minExperience: 3 }, 'Bengaluru', 2),
+    'https://www.naukri.com/python-backend-developer-jobs-in-bengaluru-2?experience=3&jobAge=7');
+});

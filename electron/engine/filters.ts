@@ -73,6 +73,7 @@ export function decide(job: JobListing, acc: Account, alreadySeen: (jobId: strin
   const score = matchScore(job, acc);
   if (alreadySeen(job.jobId, fingerprint(job))) return { apply: false, score, reason: 'duplicate' };
   if (job.applyType === 'external') return { apply: false, score, reason: 'external company site' };
+  if (job.applyType === 'questionnaire') return { apply: false, score, reason: 'needs recruiter questions' };
   const company = norm(job.company);
   if (acc.blockedCompanies.some(c => company.includes(norm(c)))) return { apply: false, score, reason: 'blocked company' };
   const text = norm(`${job.title} ${job.description}`);

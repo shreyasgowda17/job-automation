@@ -13,6 +13,7 @@ declare global {
       stats(accountId: string | null): Promise<Stats>;
       settings: { get(): Promise<Settings>; save(s: Settings): Promise<void> };
       resetDemo(): Promise<void>;
+      relaunch(): Promise<void>;
       version(): Promise<string>;
       installUpdate(): Promise<void>;
       onStatus(cb: (s: AccountStatus) => void): () => void;

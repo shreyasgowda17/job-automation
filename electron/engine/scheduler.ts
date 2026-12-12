@@ -70,6 +70,8 @@ export class Scheduler extends EventEmitter {
           const r = await client.apply(job, acc);
           this.store.upsertJob({ ...base, status: r.ok ? 'applied' : 'failed', reason: r.reason, appliedAt: r.ok ? new Date().toISOString() : undefined });
           this.set(accountId, 'running', r.ok ? `Applied: ${job.title} @ ${job.company}` : `Failed: ${r.reason}`);
+          if (r.reason === 'logged out') { this.set(accountId, 'needs-login', 'Naukri logged this account out. Log in again from Accounts.'); this.stopFlags.set(accountId, true); break; }
+          if (r.reason?.includes('daily apply limit')) { this.set(accountId, 'cap-reached', 'Naukri says the daily apply limit is reached'); this.stopFlags.set(accountId, true); break; }
           this.emit('job');
           await sleep(jitter(this.opts.minGapSec, this.opts.maxGapSec));
         }

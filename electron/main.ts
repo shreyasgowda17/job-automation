@@ -90,6 +90,7 @@ function wireIpc() {
     app.setLoginItemSettings({ openAtLogin: s.startOnBoot, args: ['--hidden'] });
   });
   ipcMain.handle('app:version', () => app.getVersion());
+  ipcMain.handle('app:relaunch', () => { quitting = true; app.relaunch(); app.quit(); });
   ipcMain.handle('update:install', () => { quitting = true; installUpdateNow(); });
 
   scheduler.on('status', s => {
