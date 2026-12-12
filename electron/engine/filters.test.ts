@@ -59,3 +59,21 @@ test('extracts profile from nested JSON', () => {
   assert.deepEqual(p.desiredRoles, ['Backend Developer']);
   assert.deepEqual(p.preferredLocations, ['Pune', 'Bengaluru']);
 });
+import { profileFromText, headlineRole } from './profile';
+test('reads experience and skills from profile page text', () => {
+  const t = profileFromText('Deepu\nBackend Developer\n3 Years 6 Months\n₹ 8,00,000\nResume headline\nPython Developer | Django | AWS\nKey skills\nPython\nDjango\nAWS\nEmployment\n...');
+  assert.equal(t.totalExpYears, 3.5);
+  assert.equal(t.currentCtcLakhs, 8);
+  assert.deepEqual(t.skills, ['Python', 'Django', 'AWS']);
+  assert.equal(t.headline, 'Python Developer | Django | AWS');
+});
+test('role from headline', () => assert.equal(headlineRole('Experienced Python Backend Developer with 3 years in Django'), 'Python Backend Developer'));
+test('role falls back to headline then top skill', () => {
+  assert.deepEqual(searchPlan({ ...acc, profile: { skills: ['Python'], preferredLocations: [], desiredRoles: [], headline: 'Python Developer | AWS' } }).roles, ['Python Developer']);
+  assert.deepEqual(searchPlan({ ...acc, profile: { skills: ['Python'], preferredLocations: [], desiredRoles: [] } }).roles, ['Python']);
+});
+test('extracts from full profile API shape', () => {
+  const p = extractProfile([{ profile: [{ profileId: 'x', resumeHeadline: 'Backend Developer', keySkills: 'Python,Django' }] }], '4 Years 0 Months');
+  assert.deepEqual(p.skills, ['Python', 'Django']);
+  assert.equal(p.totalExpYears, 4);
+});

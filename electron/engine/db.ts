@@ -118,6 +118,6 @@ export function normalizeAccount(a: any): Account {
     freshnessDays: a.freshnessDays ?? 1, useRecommended: a.useRecommended ?? true,
     dailyCap: a.profile ? (a.dailyCap ?? 0) : 0, minMatchScore: a.minMatchScore ?? 50,
     blockedCompanies: a.blockedCompanies ?? [], blockedKeywords: a.blockedKeywords ?? [],
-    resumePath: a.resumePath, enabled: a.enabled ?? true
+    resumePath: a.resumePath, enabled: a.enabled ?? true, importInfo: a.importInfo
   };
 }

@@ -49,13 +49,13 @@ async function syncProfile(id: string): Promise<Account> {
   const client = clientFor(acc);
   try {
     if (!(await client.isLoggedIn())) { store.saveAccount({ ...acc, connected: false }); throw new Error('Not logged in to Naukri yet'); }
-    const { profile, raw } = await client.syncProfile();
+    const { profile, raw, diagnostics } = await client.syncProfile();
     try {
       fs.mkdirSync(path.join(userData(), 'debug'), { recursive: true });
       fs.writeFileSync(path.join(userData(), 'debug', `profile-${id}.json`), JSON.stringify(raw, null, 1));
     } catch { /* debug only */ }
     const merged = { ...acc.profile, ...Object.fromEntries(Object.entries(profile).filter(([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0))) };
-    const updated: Account = { ...acc, connected: true, profile: merged as Account['profile'],
+    const updated: Account = { ...acc, connected: true, profile: merged as Account['profile'], importInfo: diagnostics,
       label: profile.name ? `${profile.name}${profile.designation ? ' · ' + profile.designation : ''}` : acc.label };
     store.saveAccount(updated);
     return updated;

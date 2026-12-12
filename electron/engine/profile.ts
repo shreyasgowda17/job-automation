@@ -24,7 +24,8 @@ const str = (v: Json): string | undefined => {
 const list = (v: Json): string[] => {
   if (typeof v === 'string') return v.split(/[,|]/).map(s => s.trim()).filter(Boolean);
   if (Array.isArray(v)) return v.map(x => str(x)).filter((x): x is string => !!x);
-  return [];
+  const one = str(v);
+  return one ? [one] : [];
 };
 
 function years(v: Json): number | undefined {
@@ -54,7 +55,22 @@ function lakhs(v: Json): number | undefined {
   return undefined;
 }
 
-export function extractProfile(responses: Json[]): NaukriProfile {
+/** Pull facts out of the visible profile page text when the JSON did not have them. */
+export function profileFromText(text: string): Partial<NaukriProfile> {
+  const out: Partial<NaukriProfile> = {};
+  const exp = text.match(/(\d{1,2})\s*Years?\s*(?:(\d{1,2})\s*Months?)?/i);
+  if (exp) out.totalExpYears = Math.round((+exp[1] + (exp[2] ? +exp[2] / 12 : 0)) * 10) / 10;
+  else if (/\bfresher\b/i.test(text)) out.totalExpYears = 0;
+  const ctc = text.match(/₹\s*([\d,]+(?:\.\d+)?)\s*(lakh|lacs?|lpa)?/i);
+  if (ctc) { const n = +ctc[1].replace(/,/g, ''); out.currentCtcLakhs = ctc[2] ? n : n > 1000 ? Math.round(n / 1000) / 100 : n; }
+  const skills = text.match(/Key skills\s*\n([\s\S]{0,1500}?)\n\s*(?:Employment|Education|IT skills|Projects|Profile summary|Accomplishments)/i);
+  if (skills) out.skills = skills[1].split('\n').map(s => s.trim()).filter(s => s && s.length < 40 && !/^(add|edit)/i.test(s)).slice(0, 40);
+  const headline = text.match(/Resume headline\s*\n\s*(.{5,250})/i);
+  if (headline && !/^add/i.test(headline[1])) out.headline = headline[1].trim();
+  return out;
+}
+
+export function extractProfile(responses: Json[], pageText = ''): NaukriProfile {
   const p: NaukriProfile = { skills: [], preferredLocations: [], desiredRoles: [] };
   const skills = new Set<string>();
   const roles = new Set<string>();
@@ -75,6 +91,11 @@ export function extractProfile(responses: Json[]): NaukriProfile {
       else if (!p.noticePeriod && /^noticeperiod$/.test(k)) p.noticePeriod = str(value);
     });
   }
+  const fromText = pageText ? profileFromText(pageText) : {};
+  if (p.totalExpYears === undefined) p.totalExpYears = fromText.totalExpYears;
+  if (p.currentCtcLakhs === undefined) p.currentCtcLakhs = fromText.currentCtcLakhs;
+  if (!p.headline) p.headline = fromText.headline;
+  if (!skills.size) (fromText.skills ?? []).forEach(s => skills.add(s));
   p.skills = [...skills].slice(0, 40);
   p.desiredRoles = [...roles].slice(0, 5);
   p.preferredLocations = [...prefLocs].slice(0, 8);
@@ -82,13 +103,21 @@ export function extractProfile(responses: Json[]): NaukriProfile {
   return p;
 }
 
+/** "Python Developer | Django | AWS" -> "Python Developer". */
+export function headlineRole(h?: string): string | undefined {
+  if (!h) return undefined;
+  const first = h.split(/\||,| with | - | – | at |\. /i)[0].replace(/^(experienced|passionate|skilled|aspiring|certified)\s+/i, '').trim();
+  return first.length >= 3 && first.length <= 50 ? first : undefined;
+}
+
 /** What to search for: overrides first, then the Naukri profile. */
 export function searchPlan(acc: Account): SearchPlan {
   const p = acc.profile;
-  const roles = acc.roleOverride?.trim()
+  const roles: string[] = acc.roleOverride?.trim()
     ? acc.roleOverride.split(',').map(s => s.trim()).filter(Boolean)
-    : [...new Set([...(p.desiredRoles ?? []), p.designation, p.headline && p.headline.length < 50 ? p.headline : undefined]
+    : [...new Set([...(p.desiredRoles ?? []), p.designation, headlineRole(p.headline)]
         .filter((x): x is string => !!x))].slice(0, 2);
+  if (!roles.length && p.skills?.length) roles.push(p.skills[0]);   // last resort: top skill as keyword
   const locations = acc.locationsOverride?.length
     ? acc.locationsOverride
     : [...new Set([...(p.preferredLocations ?? []), p.currentLocation].filter((x): x is string => !!x))].slice(0, 3);

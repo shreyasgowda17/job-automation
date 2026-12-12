@@ -4,12 +4,21 @@ import { JobListing, NaukriProfile, SearchPlan } from './types';
 import { AnswerContext, answerQuestion, Question } from './answers';
 import { extractProfile } from './profile';
 
+export interface ImportDiagnostics {
+  pages: { url: string; status: number }[];
+  api: { url: string; status: number; keys: string[] }[];
+  found: string[];
+}
+
+const PROFILE_API = `https://www.naukri.com/cloudgateway-mynaukri/resman-aggregator-services/v2/users/self?expand_level=4`;
+const DASHBOARD_API = `https://www.naukri.com/cloudgateway-mynaukri/resman-aggregator-services/v0/users/self/dashboard`;
+
 export interface ApplyResult { ok: boolean; reason?: string; answered?: number; unanswered?: string }
 
 export interface NaukriClient {
   /** Returns false if the saved session is gone and the user must log in again. */
   isLoggedIn(): Promise<boolean>;
-  syncProfile(): Promise<{ profile: NaukriProfile; raw: unknown[] }>;
+  syncProfile(): Promise<{ profile: NaukriProfile; raw: unknown[]; diagnostics: ImportDiagnostics }>;
   search(plan: SearchPlan, freshnessDays: number): Promise<JobListing[]>;
   recommended(): Promise<JobListing[]>;
   apply(job: JobListing, ctx: AnswerContext, log: (q: string, a: string | null, source?: string) => void): Promise<ApplyResult>;
@@ -117,14 +126,14 @@ export class PlaywrightNaukriClient implements NaukriClient {
   }
 
   /** Open pages and keep every JSON body Naukri loads while they render. */
-  private async captureJson(urls: string[], settleMs = 6000): Promise<{ url: string; body: any }[]> {
+  private async captureJson(urls: string[], settleMs = 6000): Promise<{ url: string; status: number; body: any }[]> {
     const ctx = await this.context();
     const page = await ctx.newPage();
-    const got: { url: string; body: any }[] = [];
+    const got: { url: string; status: number; body: any }[] = [];
     page.on('response', async r => {
       try {
         if (!r.url().includes('naukri.com') || !(r.headers()['content-type'] ?? '').includes('json')) return;
-        got.push({ url: r.url().split('?')[0], body: await r.json() });
+        got.push({ url: r.url().split('?')[0], status: r.status(), body: await r.json().catch(() => null) });
       } catch { /* body not available */ }
     });
     try {
@@ -137,9 +146,41 @@ export class PlaywrightNaukriClient implements NaukriClient {
     return got;
   }
 
+  /**
+   * Read the profile three ways and merge: (1) JSON the profile page loads by itself,
+   * (2) a direct call to Naukri's own profile API from inside the logged-in page,
+   * (3) the visible text of the profile page as a last resort.
+   */
   async syncProfile() {
-    const raw = await this.captureJson([`${BASE}/mnjuser/profile`, `${BASE}/mnjuser/homepage`]);
-    return { profile: extractProfile(raw.map(r => r.body)), raw };
+    const captured = await this.captureJson([`${BASE}/mnjuser/profile`, `${BASE}/mnjuser/homepage`], 7000);
+    const ctx = await this.context();
+    const page = await ctx.newPage();
+    let api: { url: string; status: number; body: any }[] = [];
+    let text = '';
+    try {
+      await page.goto(`${BASE}/mnjuser/profile`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+      await page.waitForTimeout(4000);
+      const token = (await ctx.cookies(BASE)).find(c => c.name === 'nauk_at')?.value;
+      api = await page.evaluate(async ({ urls, token }) => Promise.all(urls.map(async (u: string) => {
+        try {
+          const r = await fetch(u, { credentials: 'include', headers: {
+            accept: 'application/json', 'content-type': 'application/json', appid: '105', systemid: 'Naukri', clientid: 'd3skt0p',
+            'x-requested-with': 'XMLHttpRequest', ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+          return { url: u, status: r.status, body: r.ok ? await r.json().catch(() => null) : null };
+        } catch { return { url: u, status: 0, body: null }; }
+      })), { urls: [PROFILE_API, DASHBOARD_API], token });
+      text = (await page.locator('body').innerText().catch(() => '')).slice(0, 30000);
+    } finally { await page.close(); }
+
+    const bodies = [...api.map(a => a.body), ...captured.map(c => c.body)].filter(Boolean);
+    const profile = extractProfile(bodies, text);
+    const keysOf = (b: any) => { const p = Array.isArray(b?.profile) ? b.profile[0] : b?.profile ?? b; return p && typeof p === 'object' ? Object.keys(p).slice(0, 60) : []; };
+    const diagnostics: ImportDiagnostics = {
+      pages: captured.map(c => ({ url: c.url.replace(BASE, ''), status: c.status })).slice(0, 40),
+      api: api.map(a => ({ url: a.url.replace(BASE, '').split('?')[0], status: a.status, keys: keysOf(a.body) })),
+      found: Object.entries(profile).filter(([k, v]) => k !== 'syncedAt' && v !== undefined && !(Array.isArray(v) && !v.length)).map(([k]) => k)
+    };
+    return { profile, raw: [...api, ...captured], diagnostics };
   }
 
   async recommended(): Promise<JobListing[]> {
@@ -269,7 +310,7 @@ export class DemoNaukriClient implements NaukriClient {
   private n = 0;
   async isLoggedIn() { return true; }
   async syncProfile() {
-    return { raw: [], profile: { name: 'Demo User', designation: 'Python Backend Developer', headline: 'Python | Django | AWS', totalExpYears: 3,
+    return { raw: [], diagnostics: { pages: [], api: [], found: ['demo'] }, profile: { name: 'Demo User', designation: 'Python Backend Developer', headline: 'Python | Django | AWS', totalExpYears: 3,
       skills: ['Python', 'Django', 'FastAPI', 'AWS', 'PostgreSQL'], currentLocation: 'Bengaluru', preferredLocations: ['Bengaluru', 'Remote'],
       desiredRoles: ['Python Backend Developer'], currentCtcLakhs: 8, noticePeriod: '15 Days or less', syncedAt: new Date().toISOString() } };
   }

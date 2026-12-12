@@ -68,6 +68,15 @@ export class Scheduler extends EventEmitter {
       this.setConnected(acc, loggedIn);
       if (!loggedIn) { this.set(accountId, 'needs-login', 'Not connected. Click "Connect Naukri" to log in.'); return; }
 
+      if (!searchPlan(acc).roles.length || acc.profile.totalExpYears === undefined) {
+        this.set(accountId, 'running', 'Reading your Naukri profile');
+        const { profile, diagnostics } = await client.syncProfile();
+        const merged = { ...acc.profile, ...Object.fromEntries(Object.entries(profile).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length))) };
+        acc = { ...acc, profile: merged as Account['profile'], importInfo: diagnostics,
+          label: profile.name ? `${profile.name}${profile.designation ? ' · ' + profile.designation : ''}` : acc.label };
+        this.store.saveAccount(acc); this.emit('accounts');
+      }
+
       while (!this.stopFlags.get(accountId)) {
         acc = this.store.listAccounts().find(a => a.id === accountId) ?? acc;   // pick up edits made while running
         if (acc.dailyCap > 0 && this.store.appliedToday(accountId) >= acc.dailyCap) {
@@ -76,7 +85,7 @@ export class Scheduler extends EventEmitter {
           continue;
         }
         const plan = searchPlan(acc);
-        if (!plan.roles.length) { this.set(accountId, 'error', 'No role found on your Naukri profile. Set one under account settings.'); break; }
+        if (!plan.roles.length) { this.set(accountId, 'error', 'Could not read a role from your Naukri profile. Open Preferences and type the roles to search, e.g. Python Developer.'); break; }
 
         this.set(accountId, 'running', `Searching: ${plan.roles.join(', ')} · last ${acc.freshnessDays} day(s) · ${plan.years} yrs`);
         const listings = [

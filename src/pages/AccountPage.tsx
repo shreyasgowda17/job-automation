@@ -74,6 +74,14 @@ export default function AccountPage({ account: a, status, onDeleted }: { account
               <dt>Last read</dt><dd className="muted">{new Date(p.syncedAt).toLocaleString()}</dd>
             </dl>
           )}
+          {a.importInfo && (!p.skills.length || p.totalExpYears === undefined) && (
+            <details className="diag">
+              <summary>Import details (send me a screenshot of this)</summary>
+              <div>Found: {a.importInfo.found.join(', ') || 'nothing'}</div>
+              {a.importInfo.api.map(x => <div key={x.url}>API {x.url} → {x.status} · keys: {x.keys.slice(0, 30).join(', ') || '—'}</div>)}
+              <div>Pages: {a.importInfo.pages.map(x => `${x.url.split('/').slice(-2).join('/')} ${x.status}`).join(' · ') || 'none captured'}</div>
+            </details>
+          )}
         </div>
         <div className="card">
           <h2>Applied per day</h2>

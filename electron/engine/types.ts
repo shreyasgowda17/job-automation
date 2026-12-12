@@ -38,6 +38,7 @@ export interface Account {
   blockedKeywords: string[];
   resumePath?: string;
   enabled: boolean;
+  importInfo?: { pages: { url: string; status: number }[]; api: { url: string; status: number; keys: string[] }[]; found: string[] };
 }
 
 /** Search parameters derived from profile + overrides. */
